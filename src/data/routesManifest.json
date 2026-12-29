@@ -1,0 +1,41 @@
+[
+  {
+    "path": "/",
+    "title": "BloodForge – Build Software & Games with Blood",
+    "description": "Build fast, memory-safe native software, GPU interfaces, WebAssembly apps, and 60fps games with the Blood programming language—ready for Cloudflare.",
+    "priority": "1.0",
+    "changefreq": "weekly",
+    "image": "/src/assets/images/hero_blood_engine_1798532421135.jpg"
+  },
+  {
+    "path": "/software",
+    "title": "Software Engineering in Blood – Native UI, CLI & Edge",
+    "description": "Create zero-GC desktop tools, native GPU interfaces, HTTP and SQL services, and Cloudflare WebAssembly modules with Blood.",
+    "priority": "0.9",
+    "changefreq": "weekly",
+    "image": "/src/assets/images/software_native_ui_1798532422071.jpg"
+  },
+  {
+    "path": "/games",
+    "title": "Game Development in Blood – 60fps Loops & WASM",
+    "description": "Build deterministic 60fps and 120fps games in Blood with zero garbage collection pauses, structured concurrency, typed effects, and WebAssembly builds.",
+    "priority": "0.9",
+    "changefreq": "weekly",
+    "image": "/src/assets/images/games_voxel_world_1798532419943.jpg"
+  },
+  {
+    "path": "/docs",
+    "title": "Blood Quickstart, Agent Workflows & Cloudflare Deploy",
+    "description": "Install the Blood CLI, run sub-second blood check and blood test workflows, pair with AGENTS.md, and deploy WebAssembly builds to Cloudflare.",
+    "priority": "0.85",
+    "changefreq": "weekly",
+    "image": "/src/assets/images/wasm_edge_network_1798532422173.jpg"
+  },
+  {
+    "path": "/privacy",
+    "title": "Privacy Policy | BloodForge",
+    "description": "Privacy notice, cookie-free operation, and browser security policy for BloodForge.",
+    "priority": "0.3",
+    "changefreq": "monthly"
+  }
+]

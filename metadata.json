@@ -1,0 +1,8 @@
+{
+  "name": "BloodForge — Software & Game Engineering with Blood",
+  "description": "Build native software, GPU UI tools, WebAssembly edge apps, and deterministic 60fps games with the Blood programming language—ready for Cloudflare deployment.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

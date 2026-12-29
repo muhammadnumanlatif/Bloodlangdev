@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script>
+      window.addEventListener(
+        'error',
+        function (e) {
+          if (e && typeof e.filename === 'string' && e.filename.indexOf('chrome-extension://') === 0) {
+            e.stopImmediatePropagation();
+            e.preventDefault();
+          }
+        },
+        true
+      );
+    </script>
+    <title>BloodForge – Software &amp; Game Engineering in Blood</title>
+    <meta
+      name="description"
+      content="Build native software, GPU UI tools, WebAssembly workers, and deterministic 60fps games with Blood. Zero GC, typed effects, and sub-second checks."
+    />
+    <meta
+      name="robots"
+      content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"
+    />
+    <meta name="theme-color" content="#09090b" />
+    <link rel="canonical" href="https://bloodforge.dev/" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BloodForge" />
+    <meta property="og:title" content="BloodForge – Software &amp; Game Engineering in Blood" />
+    <meta
+      property="og:description"
+      content="Build native software, GPU UI tools, WebAssembly workers, and deterministic 60fps games with Blood. Zero GC, typed effects, and sub-second checks."
+    />
+    <meta property="og:url" content="https://bloodforge.dev/" />
+    <meta property="og:image" content="/src/assets/images/hero_blood_engine_1798532421135.jpg" />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="BloodForge – Software &amp; Game Engineering in Blood" />
+    <meta
+      name="twitter:description"
+      content="Build native software, GPU UI tools, WebAssembly workers, and deterministic 60fps games with Blood."
+    />
+    <meta name="twitter:image" content="/src/assets/images/hero_blood_engine_1798532421135.jpg" />
+
+    <!-- Preconnect, LCP Preload & Typography (Core Web Vitals optimized) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="preload"
+      as="image"
+      href="/src/assets/images/hero_blood_engine_1798532421135.jpg"
+      fetchpriority="high"
+    />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Base Schema.org Structured Data (Updated dynamically per route) -->
+    <script id="ld-json-graph" type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "BloodForge",
+            "url": "https://bloodforge.dev",
+            "description": "Engineering studio and technical blueprint for building native software, WebAssembly edge services, and deterministic games with the Blood programming language."
+          },
+          {
+            "@type": "WebSite",
+            "name": "BloodForge",
+            "url": "https://bloodforge.dev",
+            "description": "Multi-page resource for Blood language software and game engineering, Cloudflare WebAssembly deployment, and typed-effect architecture."
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "BloodForge Studio Stack",
+            "applicationCategory": "DeveloperApplication",
+            "operatingSystem": "macOS, Linux, Windows (WSL), WebAssembly",
+            "programmingLanguage": "Blood",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body class="bg-[#09090b] text-zinc-100 antialiased selection:bg-red-600/30 selection:text-red-100">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

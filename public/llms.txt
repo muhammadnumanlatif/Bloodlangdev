@@ -1,0 +1,19 @@
+# BloodForge — Build Software & Games with Blood
+
+> Technical guide and engineering hub for building native software, GPU applications, Cloudflare WebAssembly modules, and deterministic games using the Blood programming language (https://blood-lang.org).
+
+## Key Language Facts
+- Open-source systems language by Anomaly (https://github.com/anomalyco/blood)
+- Compiles via LLVM to native binaries and WebAssembly without a garbage collector
+- Compile-time ownership tracking without Rust-style lifetime annotations (`'a`)
+- Explicit typed effects (`Filesystem`, `Network`, `Clock`, `Gpu`, `Audio`) for hermetic testing
+- Sub-second incremental checks (`blood check`) and affected-only test runner (`blood test`)
+- Built-in structured concurrency, property-based testing with shrinking, model checking (`verify`), `@derive`, native GPU UI, HTTP, and SQL libraries
+- Early pre-alpha status: cryptography/TLS remain unaudited and ownership enforcement is still evolving; not recommended for production security-critical workloads
+
+## Pages
+- [Home](https://bloodforge.dev/): Overview of Blood capabilities for software and game engineering.
+- [Software](https://bloodforge.dev/software): Native GPU UI, CLI tools, HTTP/SQL services, and WebAssembly targets.
+- [Games](https://bloodforge.dev/games): Zero-GC frame pacing, structured concurrency, typed audio/GPU effects, and browser WASM.
+- [Docs](https://bloodforge.dev/docs): CLI installation, AGENTS.md workflows, and Cloudflare deployment guide.
+- [Privacy](https://bloodforge.dev/privacy): Cookie-free privacy policy and security standards.
