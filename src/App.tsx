@@ -8,6 +8,7 @@ import {routeLoaders} from './utils/routePrefetch';
 
 const SoftwarePage = lazy(routeLoaders['/software']);
 const GamesPage = lazy(routeLoaders['/games']);
+const BloodRushPage = lazy(routeLoaders['/games/blood-rush']);
 const DocsPage = lazy(routeLoaders['/docs']);
 const PrivacyPage = lazy(routeLoaders['/privacy']);
 
@@ -59,6 +60,7 @@ function AppShell() {
               <Route path="/" element={<HomePage />} />
               <Route path="/software" element={<SoftwarePage />} />
               <Route path="/games" element={<GamesPage />} />
+              <Route path="/games/blood-rush" element={<BloodRushPage />} />
               <Route path="/docs" element={<DocsPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />

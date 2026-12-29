@@ -148,6 +148,22 @@ export function HeaderMegaMenu() {
           })}
 
           <Link
+            to="/games/blood-rush"
+            onMouseEnter={() => {
+              setActiveMenu(null);
+              prefetchRoute('/games/blood-rush');
+            }}
+            onFocus={() => prefetchRoute('/games/blood-rush')}
+            className={`shrink-0 whitespace-nowrap py-2 text-sm font-medium transition-colors ${
+              pathname === '/games/blood-rush'
+                ? 'text-zinc-100 underline decoration-red-500 underline-offset-8'
+                : 'text-red-400 hover:text-red-300'
+            }`}
+          >
+            Blood Rush
+          </Link>
+
+          <Link
             to="/docs"
             onMouseEnter={() => {
               setActiveMenu(null);
@@ -307,6 +323,13 @@ export function HeaderMegaMenu() {
               );
             })}
 
+            <Link
+              to="/games/blood-rush"
+              onClick={() => setMobileOpen(false)}
+              className="flex min-h-[44px] items-center border-b border-zinc-800/80 text-sm font-semibold text-red-400"
+            >
+              Play BLOOD RUSH (Sample Game)
+            </Link>
             <Link
               to="/docs"
               onClick={() => setMobileOpen(false)}

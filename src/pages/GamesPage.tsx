@@ -42,19 +42,19 @@ export function GamesPage() {
             </p>
             <div className="flex flex-wrap gap-4 pt-2">
               <Link
-                to="/docs#cloudflare"
-                onMouseEnter={() => prefetchRoute('/docs')}
+                to="/games/blood-rush"
+                onMouseEnter={() => prefetchRoute('/games/blood-rush')}
                 className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-500"
               >
-                <span>Deploy WASM Builds</span>
+                <span>Play BLOOD RUSH Demo</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
               <Link
-                to="/software"
-                onMouseEnter={() => prefetchRoute('/software')}
+                to="/docs#cloudflare"
+                onMouseEnter={() => prefetchRoute('/docs')}
                 className="inline-flex items-center gap-2 rounded-lg border border-zinc-800 px-5 py-2.5 text-sm font-medium text-zinc-200 hover:border-zinc-700 hover:bg-zinc-900"
               >
-                <span>Native GPU UI Guide</span>
+                <span>Deploy WASM Builds</span>
               </Link>
             </div>
           </div>

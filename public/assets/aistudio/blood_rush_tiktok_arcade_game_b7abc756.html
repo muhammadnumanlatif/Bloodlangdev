@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BLOOD RUSH — v0.0.25 Arcade Reflex Game</title>
+  <meta name="description" content="A fast-paced vertical 9:16 TikTok-style arcade reflex game themed around the Blood programming language (v0.0.25)." />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-void: #0a0a0c;
+      --bg-card: #141418;
+      --coral: #fe5742;
+      --emerald: #10b981;
+      --cyan: #22d3ee;
+      --danger: #f43f5e;
+      --purple: #a855f7;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #050507;
+      color: #f4f4f5;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    /* 9:16 TikTok-style vertical viewport frame */
+    #game-shell {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      max-width: 100vw;
+      max-height: 100dvh;
+      background-color: var(--bg-void);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 520px) and (min-height: 600px) {
+      #game-shell {
+        height: min(94vh, 880px);
+        width: calc(min(94vh, 880px) * 9 / 16);
+        max-width: 96vw;
+        border-radius: 28px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow:
+          0 0 0 1px rgba(254, 87, 66, 0.15),
+          0 30px 90px -20px rgba(0, 0, 0, 0.9),
+          0 0 60px -15px rgba(254, 87, 66, 0.18);
+      }
+    }
+
+    /* Subtle CRT scanline + architectural grid overlay */
+    .scanlines {
+      pointer-events: none;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.018) 0px,
+          rgba(255, 255, 255, 0.018) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 24px rgba(254, 87, 66, 0.55), 0 0 6px rgba(254, 87, 66, 0.8);
+      }
+      50% {
+        transform: scale(1.045);
+        box-shadow: 0 0 38px rgba(254, 87, 66, 0.85), 0 0 12px rgba(254, 87, 66, 1);
+      }
+    }
+
+    .cta-pulse {
+      animation: pulseGlow 1.9s ease-in-out infinite;
+    }
+
+    @keyframes slideUpToast {
+      0% { opacity: 0; transform: translate(-50%, 14px) scale(0.95); }
+      15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -8px) scale(0.96); }
+    }
+
+    .toast-active {
+      animation: slideUpToast 2.2s ease forwards;
+    }
+
+    .rail-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 9999px;
+      background: rgba(20, 20, 24, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f4f4f5;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .rail-btn:hover {
+      border-color: rgba(254, 87, 66, 0.7);
+      background: rgba(254, 87, 66, 0.18);
+    }
+
+    .rail-btn:active {
+      transform: scale(0.9);
+    }
+  </style>
+</head>
+<body>
+  <div id="game-shell">
+    <!-- Main 60fps Game Canvas -->
+    <canvas id="game-canvas" aria-label="Blood Rush arcade game canvas"></canvas>
+
+    <!-- Subtle Scanline Overlay -->
+    <div class="scanlines absolute inset-0 z-10"></div>
+
+    <!-- Top Minimal HUD Overlay -->
+    <header id="hud" class="pointer-events-none absolute top-0 left-0 right-0 z-20 flex items-start justify-between px-4 pt-4">
+      <!-- Score & Wave -->
+      <div class="flex flex-col gap-1">
+        <div class="flex items-baseline gap-2">
+          <span id="hud-score" class="font-mono-code text-3xl font-extrabold tracking-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">0</span>
+          <span id="hud-combo" class="hidden rounded-full border border-[#fe5742]/60 bg-[#fe5742]/20 px-2 py-0.5 font-mono-code text-xs font-extrabold text-[#fe5742] backdrop-blur-sm">x1</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="hud-wave" class="rounded-md border border-white/15 bg-[#141418]/80 px-2 py-0.5 font-mono-code text-[10px] font-bold uppercase tracking-wider text-cyan-300 backdrop-blur-sm">
+            Wave 1
+          </span>
+          <span id="hud-turbo" class="hidden rounded-md border border-emerald-400/50 bg-emerald-500/20 px-2 py-0.5 font-mono-code text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+            2x Turbo
+          </span>
+        </div>
+      </div>
+
+      <!-- Hearts / Lives & Mute -->
+      <div class="pointer-events-auto flex flex-col items-end gap-2">
+        <div id="hud-lives" class="flex items-center gap-1 rounded-full border border-white/10 bg-[#141418]/75 px-2.5 py-1.5 backdrop-blur-sm" aria-label="Lives">
+          <!-- Populated by JS -->
+        </div>
+        <div id="hud-shield-badge" class="hidden rounded-full border border-cyan-400/60 bg-cyan-500/20 px-2 py-0.5 font-mono-code text-[10px] font-bold text-cyan-300 backdrop-blur-sm">
+          SHIELD ON
+        </div>
+      </div>
+    </header>
+
+    <!-- Right-side TikTok-style Vertical Icon Rail -->
+    <aside class="absolute right-3 top-1/2 z-20 flex -translate-y-1/2 flex-col items-center gap-3.5" aria-label="Quick actions">
+      <!-- High Score -->
+      <div class="flex flex-col items-center gap-0.5">
+        <button id="btn-best" class="rail-btn" type="button" title="High Score" aria-label="High Score">
+          <svg class="h-5 w-5 text-amber-400" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l7.1-1.01L12 2z"/>
+          </svg>
+        </button>
+        <span id="rail-best-val" class="font-mono-code text-[10px] font-bold text-zinc-300 drop-shadow">0</span>
+      </div>
+
+      <!-- Pause / Resume -->
+      <div class="flex flex-col items-center gap-0.5">
+        <button id="btn-pause" class="rail-btn" type="button" title="Pause / Resume" aria-label="Pause or Resume">
+          <svg id="icon-pause" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="5" width="4" height="14" rx="1"/>
+            <rect x="14" y="5" width="4" height="14" rx="1"/>
+          </svg>
+          <svg id="icon-play-small" class="hidden h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+        </button>
+        <span class="font-mono-code text-[9px] font-semibold uppercase tracking-wide text-zinc-400">Pause</span>
+      </div>
+
+      <!-- Mute / Unmute Audio -->
+      <div class="flex flex-col items-center gap-0.5">
+        <button id="btn-mute" class="rail-btn" type="button" title="Mute or Unmute Sound" aria-label="Toggle Sound">
+          <svg id="icon-sound-on" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="icon-sound-off" class="hidden h-5 w-5 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/>
+            <line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+        <span class="font-mono-code text-[9px] font-semibold uppercase tracking-wide text-zinc-400">SFX</span>
+      </div>
+
+      <!-- Share Score -->
+      <div class="flex flex-col items-center gap-0.5">
+        <button id="btn-share" class="rail-btn" type="button" title="Share Score" aria-label="Copy Score to Clipboard">
+          <svg class="h-5 w-5 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="18" cy="5" r="3"/>
+            <circle cx="6" cy="12" r="3"/>
+            <circle cx="18" cy="19" r="3"/>
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
+          </svg>
+        </button>
+        <span class="font-mono-code text-[9px] font-semibold uppercase tracking-wide text-zinc-400">Share</span>
+      </div>
+
+      <!-- Quick Restart -->
+      <div class="flex flex-col items-center gap-0.5">
+        <button id="btn-restart" class="rail-btn" type="button" title="Restart Run" aria-label="Restart">
+          <svg class="h-5 w-5 text-[#fe5742]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <span class="font-mono-code text-[9px] font-semibold uppercase tracking-wide text-zinc-400">Reset</span>
+      </div>
+    </aside>
+
+    <!-- Bottom Caption Strip (TikTok style) -->
+    <div class="pointer-events-none absolute bottom-3 left-4 right-16 z-20 flex items-center justify-between text-[10px] text-zinc-400">
+      <div class="flex items-center gap-1.5 font-mono-code">
+        <span class="inline-block h-2 w-2 rounded-full bg-[#fe5742]"></span>
+        <span class="font-bold text-zinc-200">@blood-lang</span>
+        <span>&middot; v0.0.25</span>
+      </div>
+      <span class="hidden sm:inline font-mono-code text-zinc-500">A/D or Tap Tokens</span>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <section id="screen-start" class="absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0a0a0c]/88 px-6 text-center backdrop-blur-sm">
+      <div class="mb-3 inline-flex items-center gap-2 rounded-full border border-[#fe5742]/40 bg-[#fe5742]/12 px-3 py-1 font-mono-code text-[11px] font-bold tracking-wider text-[#fe5742]">
+        <span class="h-1.5 w-1.5 rounded-full bg-[#fe5742] animate-ping"></span>
+        BLOOD v0.0.25 ARCADE
+      </div>
+
+      <h1 class="text-5xl font-black italic tracking-tighter text-white drop-shadow-[0_0_28px_rgba(254,87,66,0.45)] sm:text-6xl">
+        BLOOD <span class="text-[#fe5742]">RUSH</span>
+      </h1>
+
+      <p class="mt-3 max-w-[270px] text-xs font-medium leading-relaxed text-zinc-300">
+        Catch or tap clean Blood tokens. Dodge <span class="font-mono-code font-bold text-rose-400">null ptr</span> &amp; <span class="font-mono-code font-bold text-purple-400">GC pause</span> hazards.
+      </p>
+
+      <!-- Mini legend cards -->
+      <div class="mt-6 grid w-full max-w-[290px] grid-cols-3 gap-2">
+        <div class="rounded-xl border border-emerald-500/30 bg-[#141418] px-2 py-2.5">
+          <div class="font-mono-code text-[10px] font-bold text-emerald-400">wasm</div>
+          <div class="mt-0.5 text-[9px] text-zinc-400">Collect</div>
+        </div>
+        <div class="rounded-xl border border-cyan-400/30 bg-[#141418] px-2 py-2.5">
+          <div class="font-mono-code text-[10px] font-bold text-cyan-300">Shield</div>
+          <div class="mt-0.5 text-[9px] text-zinc-400">Power-Up</div>
+        </div>
+        <div class="rounded-xl border border-rose-500/35 bg-[#141418] px-2 py-2.5">
+          <div class="font-mono-code text-[10px] font-bold text-rose-400">panic!</div>
+          <div class="mt-0.5 text-[9px] text-zinc-400">Avoid</div>
+        </div>
+      </div>
+
+      <button id="btn-play" type="button" class="cta-pulse mt-8 rounded-full bg-[#fe5742] px-12 py-4 font-mono-code text-lg font-extrabold tracking-widest text-[#0a0a0c] transition hover:bg-[#ff6d5a] active:scale-95">
+        PLAY
+      </button>
+
+      <p class="mt-5 font-mono-code text-[10px] text-zinc-500">
+        DRAG PADDLE &middot; ARROW / A-D KEYS &middot; TAP TOKENS
+      </p>
+    </section>
+
+    <!-- Pause Screen Overlay -->
+    <section id="screen-pause" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0a0a0c]/75 backdrop-blur-md">
+      <div class="rounded-3xl border border-white/15 bg-[#141418] px-8 py-7 text-center shadow-2xl">
+        <div class="font-mono-code text-xs font-bold uppercase tracking-widest text-[#fe5742]">Suspended</div>
+        <h2 class="mt-1 text-3xl font-black text-white">PAUSED</h2>
+        <button id="btn-resume" type="button" class="mt-6 w-full rounded-full bg-[#fe5742] px-8 py-3 font-mono-code text-sm font-extrabold tracking-wider text-[#0a0a0c] transition hover:bg-[#ff6d5a] active:scale-95">
+          RESUME
+        </button>
+      </div>
+    </section>
+
+    <!-- Game Over Screen Overlay -->
+    <section id="screen-gameover" class="hidden absolute inset-0 z-30 flex flex-col items-center justify-center bg-[#0a0a0c]/90 px-6 text-center backdrop-blur-md">
+      <div class="w-full max-w-[300px] rounded-3xl border border-white/15 bg-[#141418] p-6 shadow-2xl">
+        <div class="font-mono-code text-[11px] font-bold uppercase tracking-widest text-rose-400">Build Aborted</div>
+        <h2 class="mt-1 text-3xl font-black tracking-tight text-white">GAME OVER</h2>
+
+        <div id="go-rank" class="mt-3 inline-flex items-center gap-1.5 rounded-full border border-[#fe5742]/40 bg-[#fe5742]/15 px-3 py-1 font-mono-code text-xs font-bold text-[#fe5742]">
+          Pre-Alpha Tester
+        </div>
+
+        <div class="mt-5 grid grid-cols-2 gap-2.5">
+          <div class="rounded-2xl border border-white/10 bg-[#0a0a0c]/70 p-3">
+            <div class="font-mono-code text-[10px] uppercase text-zinc-400">Score</div>
+            <div id="go-score" class="mt-0.5 font-mono-code text-2xl font-extrabold text-white">0</div>
+          </div>
+          <div class="rounded-2xl border border-amber-400/25 bg-[#0a0a0c]/70 p-3">
+            <div class="font-mono-code text-[10px] uppercase text-amber-300/80">Best</div>
+            <div id="go-best" class="mt-0.5 font-mono-code text-2xl font-extrabold text-amber-400">0</div>
+          </div>
+        </div>
+
+        <div class="mt-2.5 flex items-center justify-between rounded-xl border border-white/10 bg-[#0a0a0c]/70 px-4 py-2 text-xs">
+          <span class="font-mono-code text-zinc-400">Max Combo</span>
+          <span id="go-combo" class="font-mono-code font-bold text-emerald-400">x1</span>
+        </div>
+
+        <button id="btn-play-again" type="button" class="cta-pulse mt-6 w-full rounded-full bg-[#fe5742] py-3.5 font-mono-code text-sm font-extrabold tracking-widest text-[#0a0a0c] transition hover:bg-[#ff6d5a] active:scale-95">
+          PLAY AGAIN
+        </button>
+        <button id="btn-share-go" type="button" class="mt-2.5 w-full rounded-full border border-white/15 bg-transparent py-2.5 font-mono-code text-xs font-bold text-zinc-200 transition hover:border-cyan-400/50 hover:text-cyan-300">
+          SHARE SCORE
+        </button>
+      </div>
+    </section>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="pointer-events-none fixed bottom-16 left-1/2 z-40 hidden -translate-x-1/2 rounded-full border border-white/15 bg-[#141418]/95 px-4 py-2 font-mono-code text-xs font-bold text-white shadow-xl backdrop-blur-md">
+      Score copied!
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // 1. WEB AUDIO API SYNTHESIZER (No external audio files)
+      // ============================================================
+      const AudioEngine = {
+        ctx: null,
+        muted: false,
+        init() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+        },
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        },
+        playCatch(combo) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const pitch = Math.min(880, 320 + combo * 34);
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(pitch, now);
+          osc.frequency.exponentialRampToValueAtTime(pitch * 1.38, now + 0.08);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        },
+        playPowerup() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.045);
+            gain.gain.setValueAtTime(0.12, now + i * 0.045);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.18);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(now + i * 0.045);
+            osc.stop(now + i * 0.045 + 0.19);
+          });
+        },
+        playHit() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(170, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.24);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.26);
+        },
+        playWaveUp() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.exponentialRampToValueAtTime(620, now + 0.22);
+          gain.gain.setValueAtTime(0.07, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.27);
+        }
+      };
+
+      // ============================================================
+      // 2. GAME DATA & TOKEN DEFINITIONS
+      // ============================================================
+      const GOOD_TOKENS = [
+        { label: 'effect Clock', color: '#10b981', pts: 100 },
+        { label: 'effect FS', color: '#22d3ee', pts: 100 },
+        { label: 'owned', color: '#fe5742', pts: 110 },
+        { label: 'wasm', color: '#10b981', pts: 120 },
+        { label: 'blood check', color: '#fe5742', pts: 130 },
+        { label: 'derive', color: '#22d3ee', pts: 115 }
+      ];
+
+      const BAD_TOKENS = [
+        { label: 'null ptr', color: '#f43f5e' },
+        { label: 'data race', color: '#a855f7' },
+        { label: 'panic!', color: '#f43f5e' },
+        { label: 'GC pause', color: '#a855f7' }
+      ];
+
+      const POWER_TOKENS = [
+        { label: 'v0.0.25 Shield', kind: 'shield', color: '#22d3ee' },
+        { label: '2x Turbo', kind: 'turbo', color: '#10b981' }
+      ];
+
+      const STORAGE_KEY = 'blood_rush_best_v1';
+
+      // ============================================================
+      // 3. DOM REFERENCES
+      // ============================================================
+      const shell = document.getElementById('game-shell');
+      const canvas = document.getElementById('game-canvas');
+      const ctx = canvas.getContext('2d');
+
+      const hudScore = document.getElementById('hud-score');
+      const hudCombo = document.getElementById('hud-combo');
+      const hudWave = document.getElementById('hud-wave');
+      const hudLives = document.getElementById('hud-lives');
+      const hudTurbo = document.getElementById('hud-turbo');
+      const hudShield = document.getElementById('hud-shield-badge');
+      const railBestVal = document.getElementById('rail-best-val');
+
+      const screenStart = document.getElementById('screen-start');
+      const screenPause = document.getElementById('screen-pause');
+      const screenGameOver = document.getElementById('screen-gameover');
+
+      const goScore = document.getElementById('go-score');
+      const goBest = document.getElementById('go-best');
+      const goCombo = document.getElementById('go-combo');
+      const goRank = document.getElementById('go-rank');
+
+      const btnPlay = document.getElementById('btn-play');
+      const btnPlayAgain = document.getElementById('btn-play-again');
+      const btnResume = document.getElementById('btn-resume');
+      const btnPause = document.getElementById('btn-pause');
+      const btnMute = document.getElementById('btn-mute');
+      const btnShare = document.getElementById('btn-share');
+      const btnShareGo = document.getElementById('btn-share-go');
+      const btnRestart = document.getElementById('btn-restart');
+      const btnBest = document.getElementById('btn-best');
+      const toastEl = document.getElementById('toast');
+
+      const iconPause = document.getElementById('icon-pause');
+      const iconPlaySmall = document.getElementById('icon-play-small');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+
+      // ============================================================
+      // 4. GAME STATE
+      // ============================================================
+      let width = 360;
+      let height = 640;
+      let dpr = 1;
+
+      const state = {
+        mode: 'start', // 'start' | 'playing' | 'paused' | 'gameover'
+        score: 0,
+        bestScore: Number(localStorage.getItem(STORAGE_KEY) || 0),
+        combo: 0,
+        maxCombo: 0,
+        lives: 3,
+        maxLives: 3,
+        wave: 1,
+        waveTimer: 0,
+        spawnTimer: 0,
+        shieldActive: false,
+        turboTimer: 0,
+        shakeTime: 0,
+        shakeMag: 0,
+        bgOffset: 0,
+        tokens: [],
+        particles: [],
+        popups: [],
+        paddle: {
+          x: 180,
+          y: 560,
+          w: 96,
+          h: 16,
+          targetX: 180
+        },
+        keys: { left: false, right: false }
+      };
+
+      railBestVal.textContent = String(state.bestScore);
+
+      // ============================================================
+      // 5. RESPONSIVE CANVAS RESIZING
+      // ============================================================
+      function resizeCanvas() {
+        const rect = shell.getBoundingClientRect();
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(280, Math.floor(rect.width));
+        height = Math.max(400, Math.floor(rect.height));
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        state.paddle.w = Math.max(82, Math.min(118, width * 0.27));
+        state.paddle.y = height - 68;
+        state.paddle.x = Math.max(state.paddle.w / 2 + 8, Math.min(width - state.paddle.w / 2 - 8, state.paddle.x));
+        state.paddle.targetX = state.paddle.x;
+      }
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+
+      // ============================================================
+      // 6. HELPERS: HUD, TOAST, PARTICLES, POPUPS, RANK
+      // ============================================================
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden', 'toast-active');
+        void toastEl.offsetWidth; // trigger reflow
+        toastEl.classList.add('toast-active');
+      }
+
+      function getRank(score) {
+        if (score >= 5000) return 'Wasm Wizard';
+        if (score >= 2800) return 'Compiler Whisperer';
+        if (score >= 1500) return 'Zero-GC Ninja';
+        if (score >= 600) return 'Effect Handler';
+        return 'Pre-Alpha Tester';
+      }
+
+      function updateHUD() {
+        hudScore.textContent = String(state.score);
+        if (state.combo >= 2) {
+          hudCombo.textContent = `x${Math.min(8, 1 + Math.floor(state.combo / 3))}`;
+          hudCombo.classList.remove('hidden');
+        } else {
+          hudCombo.classList.add('hidden');
+        }
+        hudWave.textContent = `Wave ${state.wave}`;
+        hudTurbo.classList.toggle('hidden', state.turboTimer <= 0);
+        hudShield.classList.toggle('hidden', !state.shieldActive);
+
+        let heartsHTML = '';
+        for (let i = 0; i < state.maxLives; i++) {
+          const active = i < state.lives;
+          heartsHTML += `<svg class="h-4 w-4 ${active ? 'text-[#fe5742]' : 'text-zinc-700'}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>`;
+        }
+        hudLives.innerHTML = heartsHTML;
+      }
+
+      function spawnBurst(x, y, color, count = 14) {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 70 + Math.random() * 220;
+          state.particles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 40,
+            size: 2 + Math.random() * 3.5,
+            color,
+            alpha: 1,
+            life: 0.45 + Math.random() * 0.25
+          });
+        }
+      }
+
+      function spawnPopup(x, y, text, color) {
+        state.popups.push({
+          x,
+          y,
+          text,
+          color,
+          vy: -70,
+          alpha: 1,
+          life: 0.78
+        });
+      }
+
+      function triggerShake(mag, time = 0.22) {
+        state.shakeMag = mag;
+        state.shakeTime = time;
+      }
+
+      // ============================================================
+      // 7. TOKEN SPAWNING & SCORING
+      // ============================================================
+      function spawnToken() {
+        const roll = Math.random();
+        let type = 'good';
+        let def;
+
+        if (roll < 0.085) {
+          type = 'power';
+          def = POWER_TOKENS[Math.floor(Math.random() * POWER_TOKENS.length)];
+        } else if (roll < 0.34 + Math.min(0.16, state.wave * 0.02)) {
+          type = 'bad';
+          def = BAD_TOKENS[Math.floor(Math.random() * BAD_TOKENS.length)];
+        } else {
+          type = 'good';
+          def = GOOD_TOKENS[Math.floor(Math.random() * GOOD_TOKENS.length)];
+        }
+
+        ctx.font = '700 12px "JetBrains Mono", monospace';
+        const textWidth = ctx.measureText(def.label).width;
+        const tokenW = Math.max(78, textWidth + 26);
+        const tokenH = 34;
+
+        // Avoid placing directly beneath the right-side icon rail
+        const maxRight = width - 64;
+        const minX = 14;
+        const spawnRange = Math.max(40, maxRight - tokenW - minX);
+        const x = minX + Math.random() * spawnRange + tokenW / 2;
+
+        const baseSpeed = 135 + (state.wave - 1) * 28 + Math.random() * 45;
+
+        state.tokens.push({
+          type,
+          kind: def.kind || null,
+          label: def.label,
+          color: def.color,
+          pts: def.pts || 100,
+          x,
+          y: -tokenH,
+          w: tokenW,
+          h: tokenH,
+          vy: type === 'bad' ? baseSpeed * 1.12 : baseSpeed,
+          wobblePhase: Math.random() * Math.PI * 2,
+          wobbleAmp: type === 'bad' ? 14 : 6,
+          caught: false
+        });
+      }
+
+      function collectToken(token) {
+        if (token.type === 'good') {
+          state.combo += 1;
+          state.maxCombo = Math.max(state.maxCombo, state.combo);
+          const mult = Math.min(8, 1 + Math.floor(state.combo / 3));
+          const turboMult = state.turboTimer > 0 ? 2 : 1;
+          const gained = token.pts * mult * turboMult;
+          state.score += gained;
+          AudioEngine.playCatch(state.combo);
+          spawnBurst(token.x, token.y, token.color, 14);
+          spawnPopup(
+            token.x,
+            token.y - 10,
+            mult > 1 ? `+${gained}  x${mult}` : `+${gained}`,
+            turboMult > 1 ? '#10b981' : '#ffffff'
+          );
+        } else if (token.type === 'power') {
+          AudioEngine.playPowerup();
+          spawnBurst(token.x, token.y, token.color, 22);
+          if (token.kind === 'shield') {
+            state.shieldActive = true;
+            spawnPopup(token.x, token.y - 12, 'SHIELD READY', '#22d3ee');
+          } else {
+            state.turboTimer = 6.0;
+            spawnPopup(token.x, token.y - 12, '2x TURBO!', '#10b981');
+          }
+        } else if (token.type === 'bad') {
+          if (state.shieldActive) {
+            state.shieldActive = false;
+            AudioEngine.playWaveUp();
+            triggerShake(5, 0.14);
+            spawnBurst(token.x, token.y, '#22d3ee', 20);
+            spawnPopup(token.x, token.y - 12, 'BLOCKED!', '#22d3ee');
+          } else {
+            state.combo = 0;
+            state.lives -= 1;
+            AudioEngine.playHit();
+            triggerShake(10, 0.28);
+            spawnBurst(token.x, token.y, '#f43f5e', 24);
+            spawnPopup(token.x, token.y - 12, 'CRASH!', '#f43f5e');
+            if (state.lives <= 0) {
+              endGame();
+              return;
+            }
+          }
+        }
+        updateHUD();
+      }
+
+      // ============================================================
+      // 8. GAME LIFECYCLE
+      // ============================================================
+      function resetAndStart() {
+        AudioEngine.init();
+        state.mode = 'playing';
+        state.score = 0;
+        state.combo = 0;
+        state.maxCombo = 0;
+        state.lives = 3;
+        state.wave = 1;
+        state.waveTimer = 0;
+        state.spawnTimer = 0.25;
+        state.shieldActive = false;
+        state.turboTimer = 0;
+        state.shakeTime = 0;
+        state.tokens = [];
+        state.particles = [];
+        state.popups = [];
+        state.paddle.x = width / 2;
+        state.paddle.targetX = width / 2;
+
+        screenStart.classList.add('hidden');
+        screenPause.classList.add('hidden');
+        screenGameOver.classList.add('hidden');
+        iconPause.classList.remove('hidden');
+        iconPlaySmall.classList.add('hidden');
+        updateHUD();
+      }
+
+      function togglePause() {
+        if (state.mode === 'playing') {
+          state.mode = 'paused';
+          screenPause.classList.remove('hidden');
+          iconPause.classList.add('hidden');
+          iconPlaySmall.classList.remove('hidden');
+        } else if (state.mode === 'paused') {
+          state.mode = 'playing';
+          screenPause.classList.add('hidden');
+          iconPause.classList.remove('hidden');
+          iconPlaySmall.classList.add('hidden');
+          lastTime = performance.now();
+        }
+      }
+
+      function endGame() {
+        state.mode = 'gameover';
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          try {
+            localStorage.setItem(STORAGE_KEY, String(state.bestScore));
+          } catch (e) {}
+        }
+        railBestVal.textContent = String(state.bestScore);
+        goScore.textContent = String(state.score);
+        goBest.textContent = String(state.bestScore);
+        goCombo.textContent = `x${Math.min(8, 1 + Math.floor(state.maxCombo / 3))}`;
+        goRank.textContent = getRank(state.score);
+        screenGameOver.classList.remove('hidden');
+      }
+
+      function shareScore() {
+        const text = `I scored ${state.score} (Best: ${state.bestScore}, Rank: ${getRank(state.score)}) in BLOOD RUSH — the Blood v0.0.25 arcade game!`;
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        try {
+          document.execCommand('copy');
+          showToast('Score copied to clipboard!');
+        } catch (e) {
+          showToast('Ready to share!');
+        }
+        document.body.removeChild(temp);
+      }
+
+      // ============================================================
+      // 9. INPUT HANDLING (Keyboard + Paddle Drag + Direct Token Tap)
+      // ============================================================
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') state.keys.left = true;
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') state.keys.right = true;
+        if (e.key === ' ' && (state.mode === 'playing' || state.mode === 'paused')) {
+          e.preventDefault();
+          togglePause();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') state.keys.left = false;
+        if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') state.keys.right = false;
+      });
+
+      let draggingPaddle = false;
+
+      function getCanvasPoint(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      function handlePointerDown(clientX, clientY) {
+        if (state.mode !== 'playing') return;
+        AudioEngine.init();
+        const pt = getCanvasPoint(clientX, clientY);
+
+        // 1. Snappy Direct Token Tap check (generous hitbox for mobile thumbs)
+        for (let i = state.tokens.length - 1; i >= 0; i--) {
+          const t = state.tokens[i];
+          const hitPad = 14;
+          if (
+            pt.x >= t.x - t.w / 2 - hitPad &&
+            pt.x <= t.x + t.w / 2 + hitPad &&
+            pt.y >= t.y - t.h / 2 - hitPad &&
+            pt.y <= t.y + t.h / 2 + hitPad
+          ) {
+            if (t.type === 'bad') {
+              // Tapping a bad token directly deflects it gently? Better: count as hit so tapping requires precision!
+              collectToken(t);
+            } else {
+              collectToken(t);
+            }
+            state.tokens.splice(i, 1);
+            return;
+          }
+        }
+
+        // 2. Otherwise drag/move the Blood Compiler paddle
+        draggingPaddle = true;
+        state.paddle.targetX = pt.x;
+      }
+
+      function handlePointerMove(clientX) {
+        if (!draggingPaddle || state.mode !== 'playing') return;
+        const rect = canvas.getBoundingClientRect();
+        state.paddle.targetX = clientX - rect.left;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => handlePointerDown(e.clientX, e.clientY));
+      window.addEventListener('pointermove', (e) => handlePointerMove(e.clientX));
+      window.addEventListener('pointerup', () => { draggingPaddle = false; });
+
+      // Button Bindings
+      btnPlay.addEventListener('click', resetAndStart);
+      btnPlayAgain.addEventListener('click', resetAndStart);
+      btnResume.addEventListener('click', togglePause);
+      btnPause.addEventListener('click', togglePause);
+      btnRestart.addEventListener('click', resetAndStart);
+      btnShare.addEventListener('click', shareScore);
+      btnShareGo.addEventListener('click', shareScore);
+      btnBest.addEventListener('click', () => showToast(`Best Score: ${state.bestScore} (${getRank(state.bestScore)})`));
+
+      btnMute.addEventListener('click', () => {
+        AudioEngine.init();
+        const muted = AudioEngine.toggleMute();
+        iconSoundOn.classList.toggle('hidden', muted);
+        iconSoundOff.classList.toggle('hidden', !muted);
+        showToast(muted ? 'Sound Muted' : 'Sound Enabled');
+      });
+
+      // ============================================================
+      // 10. UPDATE & RENDER LOOP (60fps)
+      // ============================================================
+      let lastTime = performance.now();
+
+      function drawRoundedRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function update(dt) {
+        // Subtle animated grid scroll
+        state.bgOffset = (state.bgOffset + dt * (28 + state.wave * 6)) % 36;
+
+        if (state.mode !== 'playing') return;
+
+        // Wave progression every 14 seconds
+        state.waveTimer += dt;
+        if (state.waveTimer >= 14) {
+          state.waveTimer = 0;
+          state.wave += 1;
+          AudioEngine.playWaveUp();
+          spawnPopup(width / 2, height * 0.28, `WAVE ${state.wave}!`, '#22d3ee');
+          updateHUD();
+        }
+
+        // Turbo timer
+        if (state.turboTimer > 0) {
+          state.turboTimer = Math.max(0, state.turboTimer - dt);
+          if (state.turboTimer === 0) updateHUD();
+        }
+
+        // Screen shake decay
+        if (state.shakeTime > 0) {
+          state.shakeTime = Math.max(0, state.shakeTime - dt);
+        }
+
+        // Keyboard paddle movement
+        const keySpeed = 420;
+        if (state.keys.left) state.paddle.targetX -= keySpeed * dt;
+        if (state.keys.right) state.paddle.targetX += keySpeed * dt;
+
+        const minPaddleX = state.paddle.w / 2 + 8;
+        const maxPaddleX = width - state.paddle.w / 2 - 8;
+        state.paddle.targetX = Math.max(minPaddleX, Math.min(maxPaddleX, state.paddle.targetX));
+        state.paddle.x += (state.paddle.targetX - state.paddle.x) * Math.min(1, dt * 18);
+
+        // Spawn timer
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          spawnToken();
+          const interval = Math.max(0.38, 1.02 - (state.wave - 1) * 0.085);
+          state.spawnTimer = interval * (0.8 + Math.random() * 0.35);
+        }
+
+        // Update tokens
+        const px = state.paddle.x;
+        const py = state.paddle.y;
+        const pw = state.paddle.w;
+        const ph = state.paddle.h;
+
+        for (let i = state.tokens.length - 1; i >= 0; i--) {
+          const t = state.tokens[i];
+          t.y += t.vy * dt;
+          t.wobblePhase += dt * (t.type === 'bad' ? 5.5 : 2.6);
+          const drawX = t.x + Math.sin(t.wobblePhase) * t.wobbleAmp;
+
+          // Paddle collision
+          const overlapX = Math.abs(drawX - px) < (t.w / 2 + pw / 2 - 4);
+          const overlapY = t.y + t.h / 2 >= py - ph / 2 && t.y - t.h / 2 <= py + ph / 2;
+          if (overlapX && overlapY) {
+            collectToken({ ...t, x: drawX });
+            state.tokens.splice(i, 1);
+            continue;
+          }
+
+          // Off-screen bottom
+          if (t.y - t.h / 2 > height) {
+            if (t.type === 'good') {
+              // Soft combo reset when missing a good token
+              if (state.combo > 0) {
+                state.combo = 0;
+                updateHUD();
+              }
+            }
+            state.tokens.splice(i, 1);
+          }
+        }
+
+        // Update particles
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const p = state.particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 320 * dt;
+          p.life -= dt;
+          p.alpha = Math.max(0, p.life * 2);
+          if (p.life <= 0) state.particles.splice(i, 1);
+        }
+
+        // Update popups
+        for (let i = state.popups.length - 1; i >= 0; i--) {
+          const pop = state.popups[i];
+          pop.y += pop.vy * dt;
+          pop.life -= dt;
+          pop.alpha = Math.max(0, pop.life * 1.4);
+          if (pop.life <= 0) state.popups.splice(i, 1);
+        }
+      }
+
+      function render() {
+        ctx.save();
+
+        // Screen shake offset
+        if (state.shakeTime > 0) {
+          const sx = (Math.random() - 0.5) * 2 * state.shakeMag;
+          const sy = (Math.random() - 0.5) * 2 * state.shakeMag;
+          ctx.translate(sx, sy);
+        }
+
+        // Dark background
+        ctx.fillStyle = '#0a0a0c';
+        ctx.fillRect(0, 0, width, height);
+
+        // Ambient coral radial glow
+        const grad = ctx.createRadialGradient(width * 0.5, height * 0.18, 10, width * 0.5, height * 0.18, width * 0.85);
+        grad.addColorStop(0, 'rgba(254, 87, 66, 0.12)');
+        grad.addColorStop(1, 'rgba(10, 10, 12, 0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+
+        // Subtle scrolling grid
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < width; x += 36) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+        for (let y = state.bgOffset; y < height; y += 36) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+
+        // Render Falling Tokens
+        for (const t of state.tokens) {
+          const drawX = t.x + Math.sin(t.wobblePhase) * t.wobbleAmp;
+          const x = drawX - t.w / 2;
+          const y = t.y - t.h / 2;
+
+          ctx.save();
+          ctx.shadowColor = t.color;
+          ctx.shadowBlur = t.type === 'bad' ? 14 : 12;
+
+          drawRoundedRect(x, y, t.w, t.h, 10);
+          ctx.fillStyle = t.type === 'bad' ? 'rgba(24, 10, 18, 0.92)' : '#141418';
+          ctx.fill();
+          ctx.lineWidth = t.type === 'power' ? 2 : 1.5;
+          ctx.strokeStyle = t.color;
+          ctx.stroke();
+
+          ctx.shadowBlur = 0;
+          ctx.font = '700 12px "JetBrains Mono", monospace';
+          ctx.fillStyle = t.type === 'bad' ? '#fda4af' : '#f4f4f5';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(t.label, drawX, t.y + 0.5);
+          ctx.restore();
+        }
+
+        // Render Glowing Blood Compiler Paddle
+        const p = state.paddle;
+        ctx.save();
+        const paddleColor = state.shieldActive ? '#22d3ee' : state.turboTimer > 0 ? '#10b981' : '#fe5742';
+        ctx.shadowColor = paddleColor;
+        ctx.shadowBlur = 20;
+        drawRoundedRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h, 8);
+        ctx.fillStyle = '#141418';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = paddleColor;
+        ctx.stroke();
+
+        // Inner glow strip
+        drawRoundedRect(p.x - p.w * 0.32, p.y - 2, p.w * 0.64, 4, 2);
+        ctx.fillStyle = paddleColor;
+        ctx.fill();
+        ctx.restore();
+
+        // Render Particles
+        for (const pt of state.particles) {
+          ctx.globalAlpha = pt.alpha;
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Render Floating Popups
+        ctx.font = '800 14px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        for (const pop of state.popups) {
+          ctx.globalAlpha = pop.alpha;
+          ctx.fillStyle = '#000000';
+          ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+          ctx.fillStyle = pop.color;
+          ctx.fillText(pop.text, pop.x, pop.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.onload = () => {
+        updateHUD();
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      };
+    })();
+  </script>
+</body>
+</html>

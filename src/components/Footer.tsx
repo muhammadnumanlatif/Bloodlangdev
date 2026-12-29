@@ -99,6 +99,19 @@ export function Footer() {
               </li>
               <li>
                 <Link
+                  to="/games/blood-rush"
+                  onMouseEnter={() => prefetchRoute('/games/blood-rush')}
+                  className={
+                    pathname === '/games/blood-rush'
+                      ? 'font-medium text-red-400'
+                      : 'text-red-400 hover:text-red-300'
+                  }
+                >
+                  BLOOD RUSH Game
+                </Link>
+              </li>
+              <li>
+                <Link
                   to="/games#wasm-play"
                   onMouseEnter={() => prefetchRoute('/games')}
                   className="hover:text-zinc-100"
@@ -185,6 +198,14 @@ export function Footer() {
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-4 py-6 text-xs text-zinc-500 sm:flex-row sm:items-center sm:px-6 lg:px-8">
           <p>© {new Date().getFullYear()} BloodForge. Independent Blood engineering resource.</p>
           <div className="flex flex-wrap items-center gap-4">
+            <Link
+              to="/games/blood-rush"
+              onMouseEnter={() => prefetchRoute('/games/blood-rush')}
+              className="hover:text-zinc-300"
+            >
+              Play BLOOD RUSH
+            </Link>
+            <span aria-hidden="true">·</span>
             <Link
               to="/privacy"
               onMouseEnter={() => prefetchRoute('/privacy')}

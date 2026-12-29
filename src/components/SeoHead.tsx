@@ -10,6 +10,14 @@ export interface FaqItem {
   answer: string;
 }
 
+export interface VideoGameSchema {
+  name: string;
+  genre: string;
+  gamePlatform: string;
+  applicationCategory: string;
+  operatingSystem: string;
+}
+
 interface SeoHeadProps {
   title: string;
   description: string;
@@ -19,6 +27,7 @@ interface SeoHeadProps {
   breadcrumbs?: BreadcrumbItem[];
   faqs?: FaqItem[];
   articleHeadline?: string;
+  videoGame?: VideoGameSchema;
 }
 
 export function SeoHead({
@@ -30,6 +39,7 @@ export function SeoHead({
   breadcrumbs = [],
   faqs = [],
   articleHeadline,
+  videoGame,
 }: SeoHeadProps) {
   useEffect(() => {
     const origin =
@@ -93,6 +103,30 @@ export function SeoHead({
       });
     }
 
+    if (videoGame) {
+      graphNodes.push({
+        '@type': 'VideoGame',
+        name: videoGame.name,
+        description,
+        url: canonicalUrl,
+        image: resolvedImage,
+        genre: videoGame.genre,
+        gamePlatform: videoGame.gamePlatform,
+        applicationCategory: videoGame.applicationCategory,
+        operatingSystem: videoGame.operatingSystem,
+        playMode: 'SinglePlayer',
+        offers: {
+          '@type': 'Offer',
+          price: '0',
+          priceCurrency: 'USD',
+        },
+        author: {
+          '@type': 'Organization',
+          name: 'BloodForge',
+        },
+      });
+    }
+
     if (breadcrumbs.length > 0) {
       graphNodes.push({
         '@type': 'BreadcrumbList',
@@ -130,7 +164,7 @@ export function SeoHead({
       '@context': 'https://schema.org',
       '@graph': graphNodes,
     });
-  }, [title, description, path, image, type, breadcrumbs, faqs, articleHeadline]);
+  }, [title, description, path, image, type, breadcrumbs, faqs, articleHeadline, videoGame]);
 
   return null;
 }

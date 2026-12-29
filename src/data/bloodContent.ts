@@ -107,8 +107,13 @@ export const MEGA_MENUS: Record<string, MegaMenuSection> = {
         ],
       },
       {
-        heading: 'Distribution',
+        heading: 'Sample Games & WASM',
         items: [
+          {
+            label: 'BLOOD RUSH (Playable)',
+            to: '/games/blood-rush',
+            description: 'Play our 60fps 9:16 reflex arcade demo built around Blood v0.0.25 mechanics.',
+          },
           {
             label: 'Browser WebAssembly Builds',
             to: '/games#wasm-play',
@@ -123,12 +128,12 @@ export const MEGA_MENUS: Record<string, MegaMenuSection> = {
       },
     ],
     featured: {
-      kicker: 'Real-Time Game Engines',
-      title: 'Consistent frame times across native GPUs and WASM',
-      summary: 'Combine deterministic ownership, scoped concurrency, and finite state verification.',
-      to: '/games',
-      cta: 'Explore Game Guide',
-      image: ASSETS.gamesWorld,
+      kicker: 'Playable Sample Game · v0.0.25',
+      title: 'BLOOD RUSH — 60fps Arcade Reflex Demo',
+      summary: 'Catch owned & wasm tokens, trigger 2x Turbo, and dodge null ptr or GC pause hazards live.',
+      to: '/games/blood-rush',
+      cta: 'Play BLOOD RUSH Now',
+      image: ASSETS.tacticalArena,
     },
   },
   language: {

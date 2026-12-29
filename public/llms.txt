@@ -15,5 +15,6 @@
 - [Home](https://bloodforge.dev/): Overview of Blood capabilities for software and game engineering.
 - [Software](https://bloodforge.dev/software): Native GPU UI, CLI tools, HTTP/SQL services, and WebAssembly targets.
 - [Games](https://bloodforge.dev/games): Zero-GC frame pacing, structured concurrency, typed audio/GPU effects, and browser WASM.
+- [BLOOD RUSH Sample Game](https://bloodforge.dev/games/blood-rush): Playable 60fps 9:16 arcade reflex game themed around Blood v0.0.25 (`owned`, `wasm`, `effect Clock`, `blood check`).
 - [Docs](https://bloodforge.dev/docs): CLI installation, AGENTS.md workflows, and Cloudflare deployment guide.
 - [Privacy](https://bloodforge.dev/privacy): Cookie-free privacy policy and security standards.

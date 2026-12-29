@@ -24,6 +24,14 @@
     "image": "/src/assets/images/games_voxel_world_1798532419943.jpg"
   },
   {
+    "path": "/games/blood-rush",
+    "title": "Play BLOOD RUSH – Free 60fps Arcade Game Built with Blood",
+    "description": "Play BLOOD RUSH online: a fast 9:16 vertical arcade reflex game powered by Blood v0.0.25 concepts. Catch owned & wasm tokens, dodge GC pauses, and climb ranks.",
+    "priority": "0.9",
+    "changefreq": "weekly",
+    "image": "/src/assets/images/showcase_tactical_arena_1798532421076.jpg"
+  },
+  {
     "path": "/docs",
     "title": "Blood Quickstart, Agent Workflows & Cloudflare Deploy",
     "description": "Install the Blood CLI, run sub-second blood check and blood test workflows, pair with AGENTS.md, and deploy WebAssembly builds to Cloudflare.",
